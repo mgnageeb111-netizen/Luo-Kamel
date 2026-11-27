@@ -1,0 +1,1261 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luo — مساحة مذاكرة وتلخيص كتب سريعة وخفيفة</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'Tajawal', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#2563eb',
+              700: '#1d4ed8',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .panel {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+    }
+    .flip-inner {
+      transition: transform 0.28s ease;
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-face {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- الشريط العلوي -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button id="homeBrandBtn" type="button" class="flex items-center gap-3 text-right focus:outline-none">
+        <span class="w-10 h-10 rounded-xl bg-brand-600 text-white font-extrabold text-xl flex items-center justify-center">
+          L
+        </span>
+        <div>
+          <div class="text-lg font-extrabold text-slate-900 leading-tight">Luo</div>
+          <div class="text-xs text-slate-500">مساحة مذاكرة وتلخيص كتب سريعة وخفيفة</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-2">
+        <button id="clearSessionBtn" type="button" class="hidden px-3 py-2 rounded-xl text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 transition">
+          مسح
+        </button>
+        <button id="aboutOpenBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          عن المنصة
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- المحتوى الرئيسي -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 sm:py-8 space-y-6">
+
+    <!-- نافذة الإدخال المبسطة في شاشة واحدة -->
+    <section id="inputSection" class="panel rounded-2xl p-5 sm:p-7 space-y-5">
+      <div class="space-y-1">
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+          ذاكر كتابك أو موضوعك بسرعة وهدوء
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500">
+          اكتب عنواناً أو موضوعاً، أو الصق نصاً، أو ارفع ملف PDF أو TXT أو MD مع إمكانية تحديد نطاق الصفحات.
+        </p>
+      </div>
+
+      <!-- البحث السريع بالعنوان أو الموضوع -->
+      <form id="topicForm" class="flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+          <input
+            id="topicInput"
+            type="text"
+            placeholder="ابحث بعنوان كتاب أو موضوع دراسي (مثال: إدارة الوقت، الفيزياء الكلاسيكية...)"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm text-slate-900"
+          />
+        </div>
+        <button
+          type="submit"
+          class="px-5 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm flex items-center justify-center gap-2 shrink-0 transition"
+        >
+          <i data-lucide="zap" class="w-4 h-4"></i>
+          <span>ملخص سريع</span>
+        </button>
+      </form>
+
+      <!-- رفع ملف PDF / TXT / MD مع نطاق الصفحات -->
+      <div class="rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-100 text-brand-700 flex items-center justify-center shrink-0">
+              <i data-lucide="file-up" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <label for="fileInput" class="text-sm font-bold text-slate-800 cursor-pointer hover:text-brand-700">
+                رفع ملف كتاب أو مستند (PDF, TXT, MD)
+              </label>
+              <p class="text-xs text-slate-500">
+                يُقرأ الملف على دفعات خفيفة للحفاظ على سلاسة المتصفح ومنع التعليق.
+              </p>
+            </div>
+          </div>
+          <input id="fileInput" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" class="hidden" />
+          <div class="flex items-center gap-2">
+            <button
+              id="chooseFileBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-100 text-slate-800 font-bold text-xs sm:text-sm transition"
+            >
+              اختيار ملف
+            </button>
+            <button
+              id="processFileBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs sm:text-sm transition"
+            >
+              ملخص سريع
+            </button>
+          </div>
+        </div>
+
+        <div id="selectedFileName" class="text-xs font-bold text-brand-700 hidden"></div>
+
+        <!-- نطاق صفحات اختياري -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div>
+            <label for="startPageInput" class="block text-xs font-bold text-slate-600 mb-1">
+              من صفحة (اختياري)
+            </label>
+            <input
+              id="startPageInput"
+              type="number"
+              min="1"
+              placeholder="مثال: 1"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 outline-none focus:border-brand-600"
+            />
+          </div>
+          <div>
+            <label for="endPageInput" class="block text-xs font-bold text-slate-600 mb-1">
+              إلى صفحة (اختياري)
+            </label>
+            <input
+              id="endPageInput"
+              type="number"
+              min="1"
+              placeholder="مثال: 30"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm text-slate-800 outline-none focus:border-brand-600"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- لصق نص كتاب أو محاضرة -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between">
+          <label for="bookTextInput" class="text-xs sm:text-sm font-bold text-slate-700">
+            أو الصق نص الكتاب / المحاضرة مباشرة
+          </label>
+          <span id="charCountLabel" class="text-xs text-slate-400">0 حرف</span>
+        </div>
+        <textarea
+          id="bookTextInput"
+          rows="4"
+          placeholder="الصق فقرات أو فصولاً من الكتاب هنا..."
+          class="w-full p-3.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm text-slate-800 leading-relaxed"
+        ></textarea>
+        <div class="flex justify-end">
+          <button
+            id="summarizePasteBtn"
+            type="button"
+            class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm flex items-center gap-2 transition"
+          >
+            <i data-lucide="book-open" class="w-4 h-4"></i>
+            <span>ملخص سريع للنص</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- شريط التقدم وزر الإلغاء -->
+      <div id="progressBox" class="hidden rounded-2xl border border-brand-200 bg-brand-50/60 p-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="progressStatus" class="text-xs sm:text-sm font-bold text-slate-800">جاري المعالجة...</span>
+          <div class="flex items-center gap-3">
+            <span id="progressPercent" class="text-xs font-extrabold text-brand-700">0%</span>
+            <button
+              id="cancelWorkBtn"
+              type="button"
+              class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition"
+            >
+              إلغاء
+            </button>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-brand-600 transition-all duration-150" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- ملاحظات أو تنبيهات -->
+      <div id="statusNote" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-semibold border"></div>
+    </section>
+
+    <!-- منطقة النتائج بالتبويبات الثلاثة -->
+    <section id="resultsSection" class="hidden space-y-5">
+      <div class="panel rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span id="resultSourceTag" class="inline-block text-xs font-bold px-2.5 py-0.5 rounded-lg bg-brand-50 text-brand-700 mb-1">
+            ملخص سريع
+          </span>
+          <h2 id="resultTitle" class="text-lg sm:text-2xl font-extrabold text-slate-900"></h2>
+          <p id="resultMetaNote" class="text-xs text-slate-500 mt-0.5 hidden"></p>
+        </div>
+        <button
+          id="backToInputBtn"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm self-start sm:self-auto transition"
+        >
+          مادة أو كتاب جديد
+        </button>
+      </div>
+
+      <!-- أزرار التبويبات الثلاثة -->
+      <div class="grid grid-cols-3 gap-2 bg-slate-200/80 p-1.5 rounded-2xl">
+        <button
+          type="button"
+          data-tab="summary_qa"
+          class="main-tab py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-brand-700 shadow-sm transition"
+        >
+          الملخص والأسئلة
+        </button>
+        <button
+          type="button"
+          data-tab="mindmap"
+          class="main-tab py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 transition"
+        >
+          الخريطة الذهنية
+        </button>
+        <button
+          type="button"
+          data-tab="flashcards"
+          class="main-tab py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-700 hover:text-slate-900 transition"
+        >
+          بطاقات المذاكرة
+        </button>
+      </div>
+
+      <!-- التبويب 1: الملخص والأسئلة -->
+      <div id="tab-summary_qa" class="tab-content space-y-5">
+        <div class="panel rounded-2xl p-5 sm:p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-900">الملخص التنفيذي والنقاط الرئيسية</h3>
+            <button
+              id="copySummaryBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 font-bold text-xs transition"
+            >
+              نسخ الملخص
+            </button>
+          </div>
+
+          <p id="execSummaryText" class="text-sm sm:text-base text-slate-700 leading-8"></p>
+
+          <div>
+            <h4 class="text-sm font-extrabold text-slate-900 mb-2.5">أهم النقاط</h4>
+            <ul id="keyBulletsList" class="space-y-2"></ul>
+          </div>
+        </div>
+
+        <!-- تبديل تفاعلي بين الأسئلة والبطاقات السريعة داخل التبويب -->
+        <div class="panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div class="flex items-center gap-2">
+              <button
+                id="modeQaBtn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-600 text-white transition"
+              >
+                الأسئلة التفاعلية
+              </button>
+              <button
+                id="modeQuickCardsBtn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+              >
+                بطاقات سريعة
+              </button>
+            </div>
+            <span id="qaScoreText" class="text-xs sm:text-sm font-bold text-brand-700">النتيجة: 0 / 0</span>
+          </div>
+
+          <div id="qaContainer" class="space-y-4"></div>
+          <div id="quickCardsContainer" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- التبويب 2: الخريطة الذهنية -->
+      <div id="tab-mindmap" class="tab-content hidden">
+        <div class="panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">الخريطة الذهنية التفاعلية</h3>
+              <p class="text-xs text-slate-500">اضغط على أي فرع لتوسيع أو طي التفاصيل الفرعية</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="expandAllBranchesBtn"
+                type="button"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+              >
+                توسيع الكل
+              </button>
+              <button
+                id="exportSvgBtn"
+                type="button"
+                class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs flex items-center gap-1.5 transition"
+              >
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                <span>تصدير SVG</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="mindmapTreeContainer" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- التبويب 3: بطاقات المذاكرة -->
+      <div id="tab-flashcards" class="tab-content hidden">
+        <div class="panel rounded-2xl p-5 sm:p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">بطاقات المذاكرة</h3>
+              <p class="text-xs text-slate-500">اضغط على البطاقة لقلبها ومراجعة الإجابة (حد أقصى 12 بطاقة)</p>
+            </div>
+            <span id="flashcardsCountBadge" class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 text-slate-700"></span>
+          </div>
+
+          <div id="flashcardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- نافذة عن المنصة -->
+  <div id="aboutModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+    <div class="panel rounded-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">عن منصة Luo</h3>
+        <button id="aboutCloseBtn" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-slate-600 leading-7">
+        <strong>Luo</strong> مساحة مذاكرة وتلخيص كتب خفيفة وسريعة تساعدك على استخراج الخلاصات والأسئلة والخرائط الذهنية وبطاقات المذاكرة دون تعقيد أو إبطاء للمتصفح.
+      </p>
+      <div class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs text-slate-700 space-y-1">
+        <p class="font-extrabold text-slate-900">تطوير وهندسة: Lucinda Ali</p>
+        <p>يتم حفظ آخر جلسة مذاكرة محلياً في المتصفح مع إمكانية مسحها في أي وقت.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- التذييل -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>Luo — مساحة مذاكرة وتلخيص كتب سريعة وخفيفة</span>
+      <span class="font-bold text-slate-700">تطوير وهندسة: Lucinda Ali</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'luo_light_session_v1';
+      const MAX_EXTRACTED_CHARS = 80000;
+      const HUGE_PDF_THRESHOLD = 120;
+      const PDF_CHUNK_SIZE = 5;
+      const MAX_QUESTIONS = 8;
+      const MAX_FLASHCARDS = 12;
+      const MAX_BRANCHES = 5;
+      const MAX_SUBNODES = 3;
+
+      const state = {
+        currentData: null,
+        selectedFile: null,
+        cancelRequested: false,
+        expandedBranches: new Set([0, 1, 2]),
+        qaCorrectCount: 0,
+        qaAnsweredMap: new Map(),
+      };
+
+      const els = {
+        homeBrandBtn: document.getElementById('homeBrandBtn'),
+        clearSessionBtn: document.getElementById('clearSessionBtn'),
+        aboutOpenBtn: document.getElementById('aboutOpenBtn'),
+        aboutCloseBtn: document.getElementById('aboutCloseBtn'),
+        aboutModal: document.getElementById('aboutModal'),
+        inputSection: document.getElementById('inputSection'),
+        resultsSection: document.getElementById('resultsSection'),
+        topicForm: document.getElementById('topicForm'),
+        topicInput: document.getElementById('topicInput'),
+        fileInput: document.getElementById('fileInput'),
+        chooseFileBtn: document.getElementById('chooseFileBtn'),
+        processFileBtn: document.getElementById('processFileBtn'),
+        selectedFileName: document.getElementById('selectedFileName'),
+        startPageInput: document.getElementById('startPageInput'),
+        endPageInput: document.getElementById('endPageInput'),
+        bookTextInput: document.getElementById('bookTextInput'),
+        charCountLabel: document.getElementById('charCountLabel'),
+        summarizePasteBtn: document.getElementById('summarizePasteBtn'),
+        progressBox: document.getElementById('progressBox'),
+        progressStatus: document.getElementById('progressStatus'),
+        progressPercent: document.getElementById('progressPercent'),
+        progressBar: document.getElementById('progressBar'),
+        cancelWorkBtn: document.getElementById('cancelWorkBtn'),
+        statusNote: document.getElementById('statusNote'),
+        resultSourceTag: document.getElementById('resultSourceTag'),
+        resultTitle: document.getElementById('resultTitle'),
+        resultMetaNote: document.getElementById('resultMetaNote'),
+        backToInputBtn: document.getElementById('backToInputBtn'),
+        copySummaryBtn: document.getElementById('copySummaryBtn'),
+        execSummaryText: document.getElementById('execSummaryText'),
+        keyBulletsList: document.getElementById('keyBulletsList'),
+        modeQaBtn: document.getElementById('modeQaBtn'),
+        modeQuickCardsBtn: document.getElementById('modeQuickCardsBtn'),
+        qaScoreText: document.getElementById('qaScoreText'),
+        qaContainer: document.getElementById('qaContainer'),
+        quickCardsContainer: document.getElementById('quickCardsContainer'),
+        mindmapTreeContainer: document.getElementById('mindmapTreeContainer'),
+        expandAllBranchesBtn: document.getElementById('expandAllBranchesBtn'),
+        exportSvgBtn: document.getElementById('exportSvgBtn'),
+        flashcardsCountBadge: document.getElementById('flashcardsCountBadge'),
+        flashcardsGrid: document.getElementById('flashcardsGrid'),
+      };
+
+      // مهلة غير حاجزة لإتاحة التنفس لواجهة المتصفح بين الدفعات
+      const yieldToBrowser = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+      // تأخير استجابة المدخلات الخفيفة لمنع الضغط المستمر
+      function debounce(fn, delay = 150) {
+        let timerId = null;
+        return function (...args) {
+          if (timerId) clearTimeout(timerId);
+          timerId = setTimeout(() => fn.apply(this, args), delay);
+        };
+      }
+
+      function cleanText(raw, maxLen = MAX_EXTRACTED_CHARS) {
+        if (typeof raw !== 'string') return '';
+        return raw
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, maxLen);
+      }
+
+      function showStatus(msg, variant = 'info') {
+        els.statusNote.textContent = msg;
+        els.statusNote.classList.remove(
+          'hidden',
+          'bg-rose-50',
+          'text-rose-800',
+          'border-rose-200',
+          'bg-amber-50',
+          'text-amber-800',
+          'border-amber-200',
+          'bg-emerald-50',
+          'text-emerald-800',
+          'border-emerald-200'
+        );
+        if (variant === 'error') {
+          els.statusNote.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-200');
+        } else if (variant === 'warn') {
+          els.statusNote.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-200');
+        } else {
+          els.statusNote.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-200');
+        }
+      }
+
+      function hideStatus() {
+        els.statusNote.classList.add('hidden');
+      }
+
+      function setProgress(percent, text) {
+        const safePct = Math.max(0, Math.min(100, Math.round(percent)));
+        els.progressBox.classList.remove('hidden');
+        els.progressBar.style.width = `${safePct}%`;
+        els.progressPercent.textContent = `${safePct}%`;
+        if (text) els.progressStatus.textContent = text;
+      }
+
+      function hideProgress() {
+        els.progressBox.classList.add('hidden');
+        els.progressBar.style.width = '0%';
+        els.progressPercent.textContent = '0%';
+      }
+
+      function saveSession(studyObj) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), data: studyObj }));
+          syncClearButton();
+        } catch (_) {
+          // تجاهل أخطاء التخزين بأمان
+        }
+      }
+
+      function loadSession() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          const parsed = JSON.parse(raw);
+          return parsed && parsed.data && parsed.data.title ? parsed.data : null;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function clearSession() {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch (_) {}
+        state.currentData = null;
+        syncClearButton();
+        els.resultsSection.classList.add('hidden');
+        els.inputSection.classList.remove('hidden');
+        hideStatus();
+        showStatus('تم مسح الجلسة المحفوظة.', 'info');
+      }
+
+      function syncClearButton() {
+        const hasSaved = Boolean(loadSession()) || Boolean(state.currentData);
+        els.clearSessionBtn.classList.toggle('hidden', !hasSaved);
+      }
+
+      // استخراج نص PDF على دفعات صغيرة لتجنب تعليق المتصفح
+      async function extractPdfChunked(file, startPageRaw, endPageRaw) {
+        if (!window.pdfjsLib) {
+          throw new Error('تعذر تحميل مكتبة قراءة PDF.');
+        }
+
+        const buffer = await file.arrayBuffer();
+        const pdfDoc = await pdfjsLib.getDocument({ data: buffer }).promise;
+        const totalPages = pdfDoc.numPages || 1;
+
+        let startPage = parseInt(startPageRaw, 10);
+        let endPage = parseInt(endPageRaw, 10);
+
+        if (Number.isNaN(startPage) || startPage < 1) startPage = 1;
+        if (Number.isNaN(endPage) || endPage > totalPages) endPage = totalPages;
+        if (startPage > endPage) startPage = endPage;
+
+        const hasExplicitRange = Boolean(startPageRaw || endPageRaw);
+        let targetPages = [];
+        let samplingNote = '';
+
+        if (!hasExplicitRange && totalPages > HUGE_PDF_THRESHOLD) {
+          // أخذ عينات موزعة بانتظام للكتب الضخمة جداً لتفادي استهلاك الذاكرة
+          const sampleCount = 60;
+          const step = Math.max(1, Math.floor(totalPages / sampleCount));
+          for (let p = 1; p <= totalPages && targetPages.length < sampleCount; p += step) {
+            targetPages.push(p);
+          }
+          samplingNote = `ملف ضخم (${totalPages} صفحة): تم أخذ عينة موزعة من الصفحات للحفاظ على سرعة الأداء ومنع التعليق.`;
+        } else {
+          for (let p = startPage; p <= endPage; p++) {
+            targetPages.push(p);
+          }
+        }
+
+        let collected = '';
+        let capped = false;
+
+        for (let i = 0; i < targetPages.length; i += PDF_CHUNK_SIZE) {
+          if (state.cancelRequested) {
+            throw new Error('CANCELLED');
+          }
+
+          const chunk = targetPages.slice(i, i + PDF_CHUNK_SIZE);
+          for (const pageNum of chunk) {
+            if (state.cancelRequested) {
+              throw new Error('CANCELLED');
+            }
+            try {
+              const page = await pdfDoc.getPage(pageNum);
+              const textContent = await page.getTextContent();
+              const pageStr = textContent.items.map((item) => item.str).join(' ');
+              const cleanPageStr = cleanText(pageStr, 12000);
+              if (cleanPageStr) {
+                collected += ` [ص${pageNum}] ${cleanPageStr}`;
+              }
+              page.cleanup();
+            } catch (_) {
+              // تجاوز الصفحة المتعذرة دون إيقاف بقية الصفحات
+            }
+
+            if (collected.length >= MAX_EXTRACTED_CHARS) {
+              collected = collected.slice(0, MAX_EXTRACTED_CHARS);
+              capped = true;
+              break;
+            }
+          }
+
+          const doneCount = Math.min(i + chunk.length, targetPages.length);
+          const pct = (doneCount / targetPages.length) * 100;
+          setProgress(pct, `جاري قراءة الصفحات (${doneCount} من ${targetPages.length})...`);
+
+          if (capped) break;
+          await yieldToBrowser();
+        }
+
+        if (capped) {
+          samplingNote = samplingNote
+            ? `${samplingNote} تم الاكتفاء بأول 80,000 حرف لخفة التلخيص.`
+            : 'تم الاكتفاء بأول 80,000 حرف من المستند لضمان سرعة الاستجابة.';
+        }
+
+        return {
+          text: cleanText(collected, MAX_EXTRACTED_CHARS),
+          note: samplingNote,
+        };
+      }
+
+      async function readTextFileChunked(file) {
+        const raw = await file.text();
+        setProgress(50, 'جاري تجهيز النص المستخرج...');
+        await yieldToBrowser();
+        setProgress(100, 'اكتملت قراءة الملف');
+        return {
+          text: cleanText(raw, MAX_EXTRACTED_CHARS),
+          note: raw.length > MAX_EXTRACTED_CHARS ? 'تم الاكتفاء بأول 80,000 حرف لخفة المعالجة.' : '',
+        };
+      }
+
+      // توليد بنية الدراسة الخفيفة والمحدودة الأحجام (بحد أقصى للبطاقات والأسئلة والفروع)
+      function buildStudyStructure(title, rawText, sourceTag, extraNote = '') {
+        const cleanTitle = cleanText(title, 120) || 'موضوع دراسي';
+        const sample = cleanText(rawText, 12000);
+
+        const sentences = sample
+          ? sample
+              .split(/[.!؟\n]+/)
+              .map((s) => s.trim())
+              .filter((s) => s.length >= 20 && s.length <= 220)
+          : [];
+
+        const execSummary =
+          sentences.length > 0
+            ? `ملخص سريع ومركز حول "${cleanTitle}": ${sentences.slice(0, 2).join(' — ')}. يهدف هذا العرض إلى تبسيط الأفكار الأساسية وتنظيمها للمراجعة السريعة.`
+            : `ملخص تمهيدي منظم لموضوع "${cleanTitle}" يركز على الفكرة الجوهرية، المحاور الداعمة، والخطوات العملية للاستيعاب السريع.`;
+
+        const bullets =
+          sentences.length >= 3
+            ? sentences.slice(0, 5)
+            : [
+                `تحديد الفكرة المحورية لـ "${cleanTitle}" وفهم نطاقها الأساسي.`,
+                `تقسيم الموضوع إلى عناصر واضحة يسهل ربطها أثناء المذاكرة.`,
+                `التركيز على التطبيقات العملية والنتائج الأساسية.`,
+                `مراجعة النقاط الجوهرية قبل الانتقال للاختبار الذاتي.`,
+              ];
+
+        // خريطة ذهنية خفيفة: 1 مركز + حتى 5 فروع + حتى 3 فروع فرعية لكل فرع
+        const branches = [];
+        for (let b = 0; b < MAX_BRANCHES; b++) {
+          const baseSentence = bullets[b % bullets.length] || `المحور ${b + 1}`;
+          const subNodes = [];
+          for (let s = 0; s < MAX_SUBNODES; s++) {
+            const subSource = sentences[(b * 2 + s) % Math.max(1, sentences.length)];
+            const subLabel = subSource
+              ? cleanText(subSource, 38)
+              : `نقطة فرعية ${s + 1} لـ ${cleanText(baseSentence, 22)}`;
+            subNodes.push(subLabel);
+          }
+          branches.push({
+            title: `محور ${b + 1}: ${cleanText(baseSentence, 34)}`,
+            children: subNodes,
+          });
+        }
+
+        // أسئلة تفاعلية (حد أقصى 8 أسئلة)
+        const questions = [];
+        const qTotal = Math.min(MAX_QUESTIONS, Math.max(4, bullets.length));
+        for (let i = 0; i < qTotal; i++) {
+          if (i % 2 === 0) {
+            questions.push({
+              question: `ما الفائدة المباشرة من التركيز على: "${cleanText(bullets[i % bullets.length], 75)}"؟`,
+              options: [
+                'وضوح الفكرة وسرعة استرجاعها عند المراجعة',
+                'تشتيت الانتباه وتأخير الفهم',
+                'إهمال الربط بين الأفكار',
+              ],
+              correctIndex: 0,
+              explanation: 'تحديد الفكرة بدقة يختصر وقت المذاكرة ويثبت المعنى.',
+            });
+          } else {
+            questions.push({
+              question: `تساعد الخريطة الذهنية في "${cleanTitle}" على ربط الفكرة المركزية بالتفاصيل الفرعية بوضوح.`,
+              options: ['صح', 'خطأ'],
+              correctIndex: 0,
+              explanation: 'العرض الهرمي يوضح العلاقة بين الفكرة العامة وتفاصيلها.',
+            });
+          }
+        }
+
+        // بطاقات مذاكرة (حد أقصى 12 بطاقة)
+        const flashcards = [];
+        const cardTotal = Math.min(MAX_FLASHCARDS, Math.max(4, bullets.length + 2));
+        for (let c = 0; c < cardTotal; c++) {
+          const sourceBullet = bullets[c % bullets.length];
+          flashcards.push({
+            front: `بطاقة ${c + 1} — ${cleanTitle}: ما النقطة المحورية هنا؟`,
+            back: sourceBullet,
+          });
+        }
+
+        return {
+          title: cleanTitle,
+          sourceTag,
+          extraNote,
+          execSummary,
+          bullets,
+          mindMap: {
+            center: cleanText(cleanTitle, 45),
+            branches,
+          },
+          questions: questions.slice(0, MAX_QUESTIONS),
+          flashcards: flashcards.slice(0, MAX_FLASHCARDS),
+        };
+      }
+
+      function renderSummaryAndQA(data) {
+        els.execSummaryText.textContent = data.execSummary;
+
+        els.keyBulletsList.innerHTML = '';
+        data.bullets.forEach((b, idx) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs sm:text-sm text-slate-800 leading-6';
+          const badge = document.createElement('span');
+          badge.className = 'w-6 h-6 rounded-lg bg-brand-600 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5';
+          badge.textContent = String(idx + 1);
+          const span = document.createElement('span');
+          span.textContent = b;
+          li.appendChild(badge);
+          li.appendChild(span);
+          els.keyBulletsList.appendChild(li);
+        });
+
+        // الأسئلة التفاعلية
+        state.qaCorrectCount = 0;
+        state.qaAnsweredMap.clear();
+        const totalQ = data.questions.length;
+        els.qaScoreText.textContent = `النتيجة: 0 / ${totalQ}`;
+        els.qaContainer.innerHTML = '';
+
+        data.questions.forEach((q, qIdx) => {
+          const card = document.createElement('div');
+          card.className = 'p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3';
+
+          const title = document.createElement('div');
+          title.className = 'text-xs sm:text-sm font-extrabold text-slate-900 leading-6';
+          title.textContent = `${qIdx + 1}. ${q.question}`;
+
+          const optsWrap = document.createElement('div');
+          optsWrap.className = 'grid grid-cols-1 sm:grid-cols-3 gap-2';
+
+          const explainEl = document.createElement('div');
+          explainEl.className = 'hidden text-xs font-semibold p-2.5 rounded-lg bg-white border border-slate-200 text-slate-700';
+
+          q.options.forEach((opt, oIdx) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'text-right px-3 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-brand-50 text-xs font-bold text-slate-800 transition';
+            btn.textContent = opt;
+
+            btn.addEventListener('click', () => {
+              if (state.qaAnsweredMap.has(qIdx)) return;
+              state.qaAnsweredMap.set(qIdx, oIdx);
+
+              const allButtons = optsWrap.querySelectorAll('button');
+              allButtons.forEach((b, idx) => {
+                b.disabled = true;
+                if (idx === q.correctIndex) {
+                  b.classList.remove('bg-white', 'border-slate-300', 'text-slate-800');
+                  b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-800');
+                } else if (idx === oIdx) {
+                  b.classList.remove('bg-white', 'border-slate-300', 'text-slate-800');
+                  b.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-800');
+                }
+              });
+
+              if (oIdx === q.correctIndex) {
+                state.qaCorrectCount += 1;
+              }
+              els.qaScoreText.textContent = `النتيجة: ${state.qaCorrectCount} / ${totalQ}`;
+
+              explainEl.textContent = q.explanation;
+              explainEl.classList.remove('hidden');
+            });
+
+            optsWrap.appendChild(btn);
+          });
+
+          card.appendChild(title);
+          card.appendChild(optsWrap);
+          card.appendChild(explainEl);
+          els.qaContainer.appendChild(card);
+        });
+
+        // البطاقات السريعة المدمجة داخل التبويب
+        els.quickCardsContainer.innerHTML = '';
+        data.flashcards.slice(0, 6).forEach((fc) => {
+          const item = document.createElement('div');
+          item.className = 'p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5';
+          const q = document.createElement('div');
+          q.className = 'text-xs font-extrabold text-brand-700';
+          q.textContent = fc.front;
+          const a = document.createElement('div');
+          a.className = 'text-xs text-slate-700 leading-6';
+          a.textContent = fc.back;
+          item.appendChild(q);
+          item.appendChild(a);
+          els.quickCardsContainer.appendChild(item);
+        });
+      }
+
+      // رسم الخريطة الذهنية التفاعلية الخفيفة (طي وتوسيع)
+      function renderMindMap(mindMap) {
+        els.mindmapTreeContainer.innerHTML = '';
+
+        const centerBox = document.createElement('div');
+        centerBox.className = 'p-4 rounded-2xl bg-brand-600 text-white font-extrabold text-sm sm:text-base text-center';
+        centerBox.textContent = mindMap.center;
+        els.mindmapTreeContainer.appendChild(centerBox);
+
+        mindMap.branches.slice(0, MAX_BRANCHES).forEach((branch, bIdx) => {
+          const isExpanded = state.expandedBranches.has(bIdx);
+
+          const branchCard = document.createElement('div');
+          branchCard.className = 'rounded-xl border border-slate-200 bg-slate-50 overflow-hidden';
+
+          const headerBtn = document.createElement('button');
+          headerBtn.type = 'button';
+          headerBtn.className = 'w-full px-4 py-3 flex items-center justify-between text-right bg-white hover:bg-slate-50 transition';
+
+          const titleSpan = document.createElement('span');
+          titleSpan.className = 'text-xs sm:text-sm font-extrabold text-slate-900';
+          titleSpan.textContent = branch.title;
+
+          const stateLabel = document.createElement('span');
+          stateLabel.className = 'text-xs font-bold text-brand-700 bg-brand-50 px-2.5 py-0.5 rounded-lg';
+          stateLabel.textContent = isExpanded ? 'طي' : 'توسيع';
+
+          headerBtn.appendChild(titleSpan);
+          headerBtn.appendChild(stateLabel);
+
+          const subList = document.createElement('ul');
+          subList.className = isExpanded ? 'p-3.5 space-y-2 border-t border-slate-200/80' : 'hidden';
+
+          branch.children.slice(0, MAX_SUBNODES).forEach((sub) => {
+            const li = document.createElement('li');
+            li.className = 'text-xs sm:text-sm text-slate-700 bg-white px-3 py-2 rounded-lg border border-slate-200/70';
+            li.textContent = sub;
+            subList.appendChild(li);
+          });
+
+          headerBtn.addEventListener('click', () => {
+            if (state.expandedBranches.has(bIdx)) {
+              state.expandedBranches.delete(bIdx);
+            } else {
+              state.expandedBranches.add(bIdx);
+            }
+            renderMindMap(mindMap);
+          });
+
+          branchCard.appendChild(headerBtn);
+          branchCard.appendChild(subList);
+          els.mindmapTreeContainer.appendChild(branchCard);
+        });
+      }
+
+      // تصدير خريطة ذهنية نظيفة كملف SVG
+      function exportMindMapSvg() {
+        if (!state.currentData) return;
+        const map = state.currentData.mindMap;
+        const escapeXml = (s) =>
+          String(s || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+
+        const width = 900;
+        const branchCount = Math.min(MAX_BRANCHES, map.branches.length);
+        const height = 160 + branchCount * 95;
+
+        let svgBody = `
+          <rect width="${width}" height="${height}" rx="16" fill="#ffffff" />
+          <rect x="300" y="24" width="300" height="48" rx="12" fill="#2563eb" />
+          <text x="450" y="54" text-anchor="middle" fill="#ffffff" font-family="Cairo, sans-serif" font-size="16" font-weight="bold">${escapeXml(map.center)}</text>
+        `;
+
+        map.branches.slice(0, MAX_BRANCHES).forEach((br, idx) => {
+          const y = 115 + idx * 95;
+          svgBody += `
+            <line x1="450" y1="72" x2="670" y2="${y + 20}" stroke="#93c5fd" stroke-width="2" />
+            <rect x="520" y="${y}" width="320" height="40" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5" />
+            <text x="825" y="${y + 25}" text-anchor="end" fill="#1e3a8a" font-family="Cairo, sans-serif" font-size="13" font-weight="bold">${escapeXml(br.title)}</text>
+          `;
+
+          br.children.slice(0, MAX_SUBNODES).forEach((ch, cIdx) => {
+            const subX = 60 + cIdx * 150;
+            svgBody += `
+              <rect x="${subX}" y="${y + 4}" width="140" height="32" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" />
+              <text x="${subX + 130}" y="${y + 24}" text-anchor="end" fill="#334155" font-family="Cairo, sans-serif" font-size="11">${escapeXml(ch)}</text>
+            `;
+          });
+        });
+
+        const svgString = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${svgBody}</svg>`;
+        const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `luo-mindmap.svg`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      // رسم بطاقات المذاكرة القابلة للقلب (حد أقصى 12 بطاقة)
+      function renderFlashcards(cards) {
+        const limited = cards.slice(0, MAX_FLASHCARDS);
+        els.flashcardsCountBadge.textContent = `${limited.length} بطاقة`;
+        els.flashcardsGrid.innerHTML = '';
+
+        limited.forEach((cardData) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'flip-card h-44 w-full text-right focus:outline-none';
+
+          const inner = document.createElement('div');
+          inner.className = 'flip-inner relative w-full h-full';
+
+          const front = document.createElement('div');
+          front.className = 'flip-face absolute inset-0 rounded-2xl border border-slate-200 bg-white p-4 flex flex-col justify-between';
+          front.innerHTML = `<span class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md self-start">السؤال — اضغط للقلب</span><p class="text-xs sm:text-sm font-extrabold text-slate-900 leading-6">${cleanText(cardData.front, 160)}</p><span class="text-[11px] text-slate-400">انقر لعرض الإجابة</span>`;
+
+          const back = document.createElement('div');
+          back.className = 'flip-face flip-back absolute inset-0 rounded-2xl border border-brand-200 bg-brand-50/60 p-4 flex flex-col justify-between';
+          back.innerHTML = `<span class="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md self-start">الإجابة</span><p class="text-xs sm:text-sm font-semibold text-slate-800 leading-6">${cleanText(cardData.back, 220)}</p><span class="text-[11px] text-slate-500">انقر للعودة</span>`;
+
+          inner.appendChild(front);
+          inner.appendChild(back);
+          card.appendChild(inner);
+
+          card.addEventListener('click', () => {
+            card.classList.toggle('flipped');
+          });
+
+          els.flashcardsGrid.appendChild(card);
+        });
+      }
+
+      function switchMainTab(tabKey) {
+        document.querySelectorAll('.main-tab').forEach((btn) => {
+          const active = btn.getAttribute('data-tab') === tabKey;
+          btn.classList.toggle('bg-white', active);
+          btn.classList.toggle('text-brand-700', active);
+          btn.classList.toggle('shadow-sm', active);
+          btn.classList.toggle('font-extrabold', active);
+          btn.classList.toggle('text-slate-700', !active);
+          btn.classList.toggle('font-bold', !active);
+        });
+
+        document.querySelectorAll('.tab-content').forEach((sec) => {
+          sec.classList.toggle('hidden', sec.id !== `tab-${tabKey}`);
+        });
+      }
+
+      function displayStudyResult(data) {
+        state.currentData = data;
+        state.expandedBranches = new Set([0, 1, 2]);
+
+        els.resultTitle.textContent = data.title;
+        els.resultSourceTag.textContent = data.sourceTag || 'ملخص سريع';
+
+        if (data.extraNote) {
+          els.resultMetaNote.textContent = data.extraNote;
+          els.resultMetaNote.classList.remove('hidden');
+        } else {
+          els.resultMetaNote.classList.add('hidden');
+        }
+
+        renderSummaryAndQA(data);
+        renderMindMap(data.mindMap);
+        renderFlashcards(data.flashcards);
+
+        switchMainTab('summary_qa');
+        els.inputSection.classList.add('hidden');
+        els.resultsSection.classList.remove('hidden');
+        saveSession(data);
+        lucide.createIcons();
+      }
+
+      async function runStudyPipeline(title, contentText, sourceTag, note = '') {
+        state.cancelRequested = false;
+        hideStatus();
+        setProgress(25, 'جاري إعداد الملخص والخريطة الذهنية والأسئلة...');
+        await yieldToBrowser();
+
+        if (state.cancelRequested) {
+          hideProgress();
+          showStatus('تم إلغاء العملية.', 'warn');
+          return;
+        }
+
+        try {
+          setProgress(70, 'جاري تنظيم البطاقات والأسئلة...');
+          await yieldToBrowser();
+          const built = buildStudyStructure(title, contentText, sourceTag, note);
+          setProgress(100, 'جاهز للمذاكرة');
+          await yieldToBrowser();
+          hideProgress();
+          displayStudyResult(built);
+        } catch (_) {
+          hideProgress();
+          showStatus('تعذر إتمام التلخيص لهذا الإدخال. جرّب نصاً أو ملفاً آخر.', 'error');
+        }
+      }
+
+      // معالجة رفع الملفات (PDF, TXT, MD)
+      async function handleFileProcessing() {
+        const file = state.selectedFile;
+        if (!file) {
+          showStatus('يرجى اختيار ملف PDF أو TXT أو MD أولاً.', 'warn');
+          return;
+        }
+
+        state.cancelRequested = false;
+        hideStatus();
+
+        const lowerName = file.name.toLowerCase();
+        const isPdf = file.type === 'application/pdf' || lowerName.endsWith('.pdf');
+        const isText =
+          file.type.startsWith('text/') ||
+          lowerName.endsWith('.txt') ||
+          lowerName.endsWith('.md');
+
+        if (!isPdf && !isText) {
+          showStatus('الصيغ المدعومة هي PDF و TXT و MD فقط.', 'error');
+          return;
+        }
+
+        try {
+          setProgress(5, 'جاري فتح الملف...');
+          let extracted = { text: '', note: '' };
+
+          if (isPdf) {
+            extracted = await extractPdfChunked(
+              file,
+              els.startPageInput.value,
+              els.endPageInput.value
+            );
+          } else {
+            extracted = await readTextFileChunked(file);
+          }
+
+          if (!extracted.text) {
+            hideProgress();
+            showStatus('لم يتم العثور على نص مقروء داخل الملف؛ يمكنك لصق النص يدوياً.', 'warn');
+            return;
+          }
+
+          const baseTitle = file.name.replace(/\.(pdf|txt|md)$/i, '') || 'ملف دراسي';
+          await runStudyPipeline(
+            baseTitle,
+            extracted.text,
+            isPdf ? `ملف PDF: ${file.name}` : `ملف نصي: ${file.name}`,
+            extracted.note
+          );
+        } catch (err) {
+          hideProgress();
+          if (err && err.message === 'CANCELLED') {
+            showStatus('تم إيقاف قراءة الملف بناءً على طلبك.', 'warn');
+          } else {
+            showStatus('حدث خطأ أثناء قراءة الملف. تأكد من سلامة الملف وحاول مجدداً.', 'error');
+          }
+        }
+      }
+
+      // أحداث الواجهة
+      els.topicForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const q = cleanText(els.topicInput.value, 140);
+        if (!q) {
+          showStatus('اكتب عنوان كتاب أو موضوعاً دراسياً للبدء.', 'warn');
+          return;
+        }
+        runStudyPipeline(q, '', 'بحث سريع');
+      });
+
+      const updateCharCounter = debounce(() => {
+        const len = (els.bookTextInput.value || '').length;
+        els.charCountLabel.textContent = `${len.toLocaleString('ar-EG')} حرف`;
+      }, 150);
+
+      els.bookTextInput.addEventListener('input', updateCharCounter);
+
+      els.summarizePasteBtn.addEventListener('click', () => {
+        const txt = cleanText(els.bookTextInput.value, MAX_EXTRACTED_CHARS);
+        if (txt.length < 15) {
+          showStatus('يرجى لصق نص واضح بطول مناسب لتلخيصه.', 'warn');
+          return;
+        }
+        const customTitle = cleanText(els.topicInput.value, 100) || 'نص كتاب ملصق';
+        runStudyPipeline(customTitle, txt, 'نص ملصق');
+      });
+
+      els.chooseFileBtn.addEventListener('click', () => els.fileInput.click());
+
+      els.fileInput.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        state.selectedFile = f;
+        els.selectedFileName.textContent = `الملف المحدد: ${f.name}`;
+        els.selectedFileName.classList.remove('hidden');
+        hideStatus();
+      });
+
+      els.processFileBtn.addEventListener('click', handleFileProcessing);
+
+      els.cancelWorkBtn.addEventListener('click', () => {
+        state.cancelRequested = true;
+        els.cancelWorkBtn.disabled = true;
+        setTimeout(() => {
+          els.cancelWorkBtn.disabled = false;
+        }, 400);
+      });
+
+      document.querySelectorAll('.main-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tab = btn.getAttribute('data-tab');
+          if (tab) switchMainTab(tab);
+        });
+      });
+
+      els.modeQaBtn.addEventListener('click', () => {
+        els.modeQaBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-600 text-white transition';
+        els.modeQuickCardsBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        els.qaContainer.classList.remove('hidden');
+        els.quickCardsContainer.classList.add('hidden');
+      });
+
+      els.modeQuickCardsBtn.addEventListener('click', () => {
+        els.modeQuickCardsBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold bg-brand-600 text-white transition';
+        els.modeQaBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+        els.quickCardsContainer.classList.remove('hidden');
+        els.qaContainer.classList.add('hidden');
+      });
+
+      els.expandAllBranchesBtn.addEventListener('click', () => {
+        if (!state.currentData) return;
+        const count = Math.min(MAX_BRANCHES, state.currentData.mindMap.branches.length);
+        const allOpen = state.expandedBranches.size === count;
+        state.expandedBranches.clear();
+        if (!allOpen) {
+          for (let i = 0; i < count; i++) state.expandedBranches.add(i);
+        }
+        renderMindMap(state.currentData.mindMap);
+      });
+
+      els.exportSvgBtn.addEventListener('click', exportMindMapSvg);
+
+      els.copySummaryBtn.addEventListener('click', () => {
+        if (!state.currentData) return;
+        const d = state.currentData;
+        const textOut = [
+          d.title,
+          '',
+          'الملخص التنفيذي:',
+          d.execSummary,
+          '',
+          'أهم النقاط:',
+          ...d.bullets.map((b, i) => `${i + 1}. ${b}`),
+        ].join('\n');
+
+        navigator.clipboard?.writeText(textOut).then(() => {
+          els.copySummaryBtn.textContent = 'تم النسخ';
+          setTimeout(() => {
+            els.copySummaryBtn.textContent = 'نسخ الملخص';
+          }, 1600);
+        });
+      });
+
+      els.backToInputBtn.addEventListener('click', () => {
+        els.resultsSection.classList.add('hidden');
+        els.inputSection.classList.remove('hidden');
+        hideStatus();
+      });
+
+      els.homeBrandBtn.addEventListener('click', () => {
+        const saved = loadSession();
+        if (saved && els.resultsSection.classList.contains('hidden') && saved.title) {
+          displayStudyResult(saved);
+        } else {
+          els.resultsSection.classList.add('hidden');
+          els.inputSection.classList.remove('hidden');
+        }
+      });
+
+      els.clearSessionBtn.addEventListener('click', clearSession);
+
+      els.aboutOpenBtn.addEventListener('click', () => els.aboutModal.classList.remove('hidden'));
+      els.aboutCloseBtn.addEventListener('click', () => els.aboutModal.classList.add('hidden'));
+      els.aboutModal.addEventListener('click', (e) => {
+        if (e.target === els.aboutModal) els.aboutModal.classList.add('hidden');
+      });
+
+      // استعادة آخر جلسة محفوظة تلقائياً إن وُجدت
+      const initialSaved = loadSession();
+      if (initialSaved) {
+        displayStudyResult(initialSaved);
+      }
+      syncClearButton();
+      lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
